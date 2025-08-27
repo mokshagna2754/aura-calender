@@ -23,7 +23,7 @@ export function getEventsByDateKey(dateKey: string): CalendarEvent[] {
 
 export function addEventForDate(date: Date, event: Omit<CalendarEvent, 'id'> & Partial<Pick<CalendarEvent, 'id'>>): CalendarEvent {
 	const id = event.id ?? crypto.randomUUID()
-	const full: CalendarEvent = { id, title: event.title, time: event.time }
+	const full: CalendarEvent = { id, title: event.title, time: event.time, color: event.color }
 	const key = toISODateKey(date)
 	const all = getAllEvents()
 	const list = all[key] ?? []
@@ -32,7 +32,7 @@ export function addEventForDate(date: Date, event: Omit<CalendarEvent, 'id'> & P
 	return full
 }
 
-export function updateEventById(date: Date, id: string, update: Partial<Pick<CalendarEvent, 'title'|'time'>>): void {
+export function updateEventById(date: Date, id: string, update: Partial<Pick<CalendarEvent, 'title'|'time'|'color'>>): void {
 	const key = toISODateKey(date)
 	const all = getAllEvents()
 	all[key] = (all[key] ?? []).map((e) => e.id === id ? { ...e, ...update } : e)

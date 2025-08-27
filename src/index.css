@@ -82,7 +82,7 @@ body {
 }
 
 .highlight-pulse {
-	animation: highlightPulse 900ms ease-out 1;
+	animation: highlightPulse 700ms ease-out 1;
 }
 
 @keyframes chipPop {

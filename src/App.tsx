@@ -6,6 +6,7 @@ import DayModal from './components/DayModal'
 import { parseQuickAdd } from './lib/nlp'
 import { addEventForDate } from './lib/storage'
 import { toISODateKey } from './lib/date'
+import { getAllEvents } from './lib/storage'
 
 function useDarkMode() {
 	const [dark, setDark] = useState<boolean>(() => localStorage.getItem('aura.theme') === 'dark')
@@ -57,6 +58,45 @@ function Toasts() {
 	)
 }
 
+function UpcomingBanner({ onOpen }: { onOpen: (date: Date) => void }) {
+	const [info, setInfo] = useState<{ title: string; date: Date; time?: string; color?: string } | null>(null)
+
+	useEffect(() => {
+		function compute() {
+			const all = getAllEvents()
+			const now = new Date()
+			let best: { title: string; date: Date; time?: string; color?: string } | null = null
+			let bestTs = Number.POSITIVE_INFINITY
+			for (const [key, list] of Object.entries(all)) {
+				for (const e of list) {
+					const dt = e.time ? new Date(`${key}T${e.time}:00`) : new Date(`${key}T23:59:59`)
+					const ts = dt.getTime()
+					if (ts >= now.getTime() && ts < bestTs) {
+						bestTs = ts
+						best = { title: e.title, date: new Date(`${key}T00:00:00`), time: e.time, color: e.color }
+					}
+				}
+			}
+			setInfo(best)
+		}
+		compute()
+		const handler = () => compute()
+		window.addEventListener('aura:event-added', handler as EventListener)
+		return () => window.removeEventListener('aura:event-added', handler as EventListener)
+	}, [])
+
+	if (!info) return null
+	return (
+		<div className="mb-3 px-3 py-2 rounded-lg bg-white/80 dark:bg-white/10 border border-border/70 shadow-sm flex items-center gap-3">
+			<div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: info.color || '#3B82F6' }} />
+			<div className="text-sm">
+				<span className="font-medium">Upcoming:</span> {info.title} • {format(info.date, 'EEE, MMM d')}{info.time ? ` at ${format(new Date(`1970-01-01T${info.time}:00`), 'h:mm a')}` : ''}
+			</div>
+			<button className="ml-auto px-2.5 py-1.5 text-sm rounded-md bg-primary text-white hover:opacity-90" onClick={() => onOpen(info.date)}>Open</button>
+		</div>
+	)
+}
+
 export default function App() {
 	const [currentMonth, setCurrentMonth] = useState<Date>(new Date())
 	const [selectedDate, setSelectedDate] = useState<Date | null>(null)
@@ -84,7 +124,8 @@ export default function App() {
 	function submitQuickAdd() {
 		const parsed = parseQuickAdd(quick)
 		if (!parsed) return
-		addEventForDate(parsed.date, { title: parsed.title, time: parsed.time })
+		const defaultColor = localStorage.getItem('aura.defaultColor') || '#F97316'
+		addEventForDate(parsed.date, { title: parsed.title, time: parsed.time, color: defaultColor })
 		const dk = toISODateKey(parsed.date)
 		window.dispatchEvent(new CustomEvent('aura:event-added', { detail: { dateKey: dk } }))
 		setSelectedDate(parsed.date)
@@ -151,6 +192,7 @@ export default function App() {
 				</div>
 			</header>
 			<main className="relative z-10 mx-auto max-w-5xl w-full px-4 py-6">
+				<UpcomingBanner onOpen={(d) => setSelectedDate(d)} />
 				<Calendar monthDate={currentMonth} onSelectDate={setSelectedDate} />
 			</main>
 			{selectedDate && (
